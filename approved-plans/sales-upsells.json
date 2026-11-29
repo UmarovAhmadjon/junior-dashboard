@@ -329,6 +329,13 @@
 "months": 3
 },
 {
+"lead_id": 71768293,
+"name": "Sevdiyorov Ulug’bek",
+"date": "2026-11-04",
+"manager": "Abror Mirboqiyev",
+"months": 3
+},
+{
 "lead_id": 71745469,
 "name": "Ozodboyev Asadbek",
 "date": "2026-11-07",
@@ -336,9 +343,23 @@
 "months": 3
 },
 {
+"lead_id": 71782519,
+"name": "Abdukarimov Bunyodbek",
+"date": "2026-11-07",
+"manager": "Asilbek Fozilov",
+"months": 3
+},
+{
 "lead_id": 71788419,
 "name": "Asrorqulov Nurmuhammad",
 "date": "2026-11-07",
+"manager": "Asilbek Fozilov",
+"months": 3
+},
+{
+"lead_id": 71741779,
+"name": "Qurbonov Alisher",
+"date": "2026-11-08",
 "manager": "Asilbek Fozilov",
 "months": 3
 },
@@ -459,6 +480,13 @@
 "name": "Alimov Yusuf",
 "date": "2026-11-28",
 "manager": "Shohrux Ismatov",
+"months": 3
+},
+{
+"lead_id": 71936357,
+"name": "Umarov Ruslan",
+"date": "2026-11-29",
+"manager": "Asilbek Fozilov",
 "months": 3
 }
 ]
