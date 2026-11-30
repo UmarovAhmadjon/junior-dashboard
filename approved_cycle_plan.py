@@ -93,6 +93,14 @@ def refresh_payments(plan, query, today):
         raise RuntimeError('Approved roster CRM refresh incomplete; refusing stale publication')
     # Archived builds cap today at the cycle end.
     closed = today >= plan['cycle_end']
+    # Upsell packages the user moved into this cycle are paid in this cycle,
+    # even when the CRM charged nothing for it (e.g. auto-frozen student).
+    import upsell_cycle_transfers
+    moved = {}
+    for transfer in upsell_cycle_transfers.load():
+        if (transfer['to_start'], transfer['to_end']) == (plan['cycle_start'], plan['cycle_end']):
+            for sale in transfer['sales']:
+                moved[int(sale['id'])] = moved.get(int(sale['id']), 0) + int(sale['amount'])
     result = []
     for original in plan['records']:
         row = dict(original)
@@ -108,6 +116,11 @@ def refresh_payments(plan, query, today):
             late = min(later_added, max(0, later_added - balance))
             if late > 0:
                 amount += late
+                last_paid = str(state.get('later_last_paid') or last_paid)
+            transferred = moved.get(int(row['id']), 0)
+            if transferred > late:
+                amount += transferred - late
+                balance = max(balance, 0)
                 last_paid = str(state.get('later_last_paid') or last_paid)
         required = int(row.get('required') or 0)
         arrived = row['due'] <= today
