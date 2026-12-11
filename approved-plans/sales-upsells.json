@@ -546,10 +546,24 @@
 "months": 3
 },
 {
+"lead_id": 71941353,
+"name": "Fayzullayev Asilbek",
+"date": "2026-12-07",
+"manager": "Abdulaziz Numonjonov",
+"months": 3
+},
+{
 "lead_id": 71984751,
 "name": "Xidiraliyev Umrzoq",
 "date": "2026-12-07",
 "manager": "Shahzoda Isakulova",
 "months": 6
+},
+{
+"lead_id": 71973999,
+"name": "Mirkomil Mirmaxmudov",
+"date": "2026-12-09",
+"manager": "Asilbek Fozilov",
+"months": 3
 }
 ]
