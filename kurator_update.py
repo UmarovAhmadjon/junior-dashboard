@@ -78,7 +78,8 @@ def p_plan(t):
     g = m.groups()
     return [int(g[0].replace(' ','')), float(g[1]), int(g[2].replace(' ',''))] if len(g)==3 else [None, float(g[0]), int(g[1].replace(' ',''))]
 def p_int(t):
-    m = re.search(r'([\d\s]+)', t); return int(m.group(1).replace(' ','')) if m else 0
+    # Require a digit: a card with no number (only whitespace) means 0, not a crash.
+    m = re.search(r'\d[\d\s]*', t); return int(re.sub(r'\s', '', m.group(0))) if m else 0
 
 def grab(op, admin):
     g = lambda ep: api(op, ep, admin)

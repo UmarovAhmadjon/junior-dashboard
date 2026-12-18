@@ -51,7 +51,11 @@ def validate(path):
     for row in rows:
         if row.get("paid") and (int(row.get("debt_amount") or 0) > 0 or row.get('approved_overdue')):
             raise RuntimeError(f"Paid student still has debt in {path}: {row['id']}")
+        # A CRM auto-freeze for non-payment (auto_overdue) is still a debt by rule.
+        auto_freeze = (str(row.get('crm_freeze_type') or '').lower() == 'auto' or
+                       str(row.get('crm_freeze_reason') or '').lower().startswith('auto_overdue'))
         if (status(row) == "debt" and row.get("subscription_status") == "freezed"
+                and not auto_freeze
                 and not row.get('approved_overdue')
                 and row.get('due_arrived', True)
                 and not (row.get('november_one_month') and not row.get('due_arrived'))):
