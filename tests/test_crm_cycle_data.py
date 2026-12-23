@@ -7,15 +7,15 @@ import mcp_dashboard_build as dashboard
 
 class CollectionCycleTests(unittest.TestCase):
     start = dt.date(2026, 11, 24)
-    end = dt.date(2026, 12, 23)
+    end = dt.date(2026, 12, 24)
 
     def test_rollover_has_no_gap_or_overlap_and_keeps_history(self):
         for day, expected in [
             ('2026-11-23', ('2026-10-25', '2026-11-23')),
-            ('2026-11-24', ('2026-11-24', '2026-12-23')),
-            ('2026-12-23', ('2026-11-24', '2026-12-23')),
-            ('2026-12-24', ('2026-12-24', '2027-01-23')),
-            ('2027-01-01', ('2026-12-24', '2027-01-23')),
+            ('2026-11-24', ('2026-11-24', '2026-12-24')),
+            ('2026-12-24', ('2026-11-24', '2026-12-24')),
+            ('2026-12-25', ('2026-12-25', '2027-01-24')),
+            ('2027-01-01', ('2026-12-25', '2027-01-24')),
         ]:
             self.assertEqual(tuple(map(str, dashboard.current_cycle(dt.date.fromisoformat(day)))), expected)
         self.assertEqual(str(dashboard.cycle_end_for_start(dt.date(2026, 9, 24))), '2026-10-24')
@@ -26,6 +26,29 @@ class CollectionCycleTests(unittest.TestCase):
         self.assertEqual(str(dates[22]), '2026-12-23')
         self.assertEqual(str(dates[23]), '2026-11-24')
         self.assertIsNone(cycle.monthly_due(0, self.start, self.end))
+
+    def test_cycle_holds_payment_days_whose_freeze_falls_in_its_month(self):
+        day = dt.date(2026, 10, 25)
+        while day < dt.date(2027, 12, 1):
+            start, end = dashboard.current_cycle(day)
+            self.assertEqual((start + dt.timedelta(days=7)).day, 1)
+            self.assertEqual((end + dt.timedelta(days=8)).day, 1)
+            day = end + dt.timedelta(days=1)
+
+    def test_day_that_occurs_twice_in_the_cycle(self):
+        sub = dict(price=420000, tariff='420 000', pay_day=24, subscription_start='2026-11-24',
+                   first_subscription='2026-11-24')
+        self.assertEqual(str(cycle.obligation(sub, [], self.start, self.end)[0]), '2026-12-24')
+        purchase = [dict(taken_at='2026-11-24', charge_amount=420000)]
+        self.assertEqual(cycle.obligation(sub, purchase, self.start, self.end)[:3],
+                         (self.end, 420000, 'monthly_day'))
+        sub['first_subscription'] = '2026-11-14'
+        self.assertEqual(cycle.obligation(sub, [], self.start, self.end)[0], self.end)
+        sub['first_subscription'] = '2026-09-24'
+        self.assertEqual(str(cycle.obligation(sub, [], self.start, self.end)[0]), '2026-11-24')
+        debits = [dict(taken_at=d, charge_amount=420000) for d in ('2026-11-24', '2026-12-24')]
+        self.assertEqual(str(cycle.obligation(sub, debits[:1], self.start, self.end)[0]), '2026-11-24')
+        self.assertEqual(str(cycle.obligation(sub, debits, self.start, self.end)[0]), '2026-12-24')
 
     def test_package_expiry_is_obligation_not_monthly_day(self):
         sub = dict(price=1080000, tariff='420', pay_day=28,

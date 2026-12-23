@@ -44,8 +44,18 @@ def obligation(sub, charges, start, end):
     until = date(sub.get('subscription_end'))
     if months and began and (not until or (until - began).days > months * 32):
         until = add_months(began, months)
-    if charges:
-        latest = max(date(c['taken_at']) for c in charges)
+    # A long cycle holds the same day twice (24.11 and 24.12). For a student who
+    # started on the first one that debit is the purchase; the second day is
+    # the renewal.
+    repeat_due = None
+    first = date(sub.get('first_subscription'))
+    first_day = monthly_due(sub.get('pay_day'), start, end)
+    if not months and first and first_day and (first_day - first).days < 20:
+        again = monthly_due(sub.get('pay_day'), end.replace(day=1), end)
+        if first_day < again <= end and (again - first).days >= 20:
+            repeat_due = again
+    latest = max((date(c['taken_at']) for c in charges), default=None)
+    if latest and not (repeat_due and latest < repeat_due and (latest - first).days < 20):
         amount = sum(number(c['charge_amount']) for c in charges if date(c['taken_at']) == latest)
         return latest, amount, 'crm_debit', months, until
     renewal = date(sub.get('renewal_date'))
@@ -53,7 +63,7 @@ def obligation(sub, charges, start, end):
         return renewal, number(sub.get('renewal_price')) or price, 'planned_renewal', months, until
     if months:
         return until, price, 'package_renewal', months, until
-    return monthly_due(sub.get('pay_day'), start, end), price, 'monthly_day', 0, until
+    return repeat_due or monthly_due(sub.get('pay_day'), start, end), price, 'monthly_day', 0, until
 
 
 def financial_state(required, due, today, balance, charges, payments):
@@ -189,6 +199,11 @@ def load_cycle(query, start, end, snapshot_dir):
                 excluded['outside_cycle'] += 1
                 continue
             if first and (due - first).days < 20:
+                excluded['first_month'] += 1
+                continue
+            # Bought on this cycle's first day and left before the renewal.
+            if (first and first >= start and evidence == 'monthly_day' and
+                    sub['subscription_status'] not in ('active', 'freezed')):
                 excluded['first_month'] += 1
                 continue
         full_admin = (str(sub.get('admin_name') or '').strip() + ' ' + str(sub.get('admin_surname') or '').strip()).strip()

@@ -24,9 +24,8 @@ def month_end(value):
 
 
 def cycle_end_for_start(start):
-    if start >= dt.date(2026, 11, 24):
-        next_month = (start.replace(day=28) + dt.timedelta(days=4)).replace(day=1)
-        return next_month.replace(day=23)
+    # Rule (user, 22.12.2026): an obligation belongs to the month in which its
+    # auto-freeze (payment day + 7) falls, so the cycle ends at month end - 7.
     # A cycle contains the last seven days of the previous month and
     # all days of the next month except its final seven days.
     next_month = (start.replace(day=28) + dt.timedelta(days=4)).replace(day=1)
@@ -35,10 +34,6 @@ def cycle_end_for_start(start):
 
 def current_cycle(today=None):
     today = today or dt.datetime.now(BUSINESS_TZ).date()
-    if today >= dt.date(2026, 11, 24):
-        start_month = today if today.day >= 24 else today.replace(day=1) - dt.timedelta(days=1)
-        start = start_month.replace(day=24)
-        return start, cycle_end_for_start(start)
     this_month = today.replace(day=1)
     previous_end = this_month - dt.timedelta(days=1)
     start = previous_end - dt.timedelta(days=6)

@@ -102,7 +102,7 @@ if new_cycle:
     import datetime as dt
     import mcp_dashboard_build as dashboard
     start, end = map(dt.date.fromisoformat, period)
-    if start.day != 24 or end != dashboard.cycle_end_for_start(start) or end.day != 23:
+    if dashboard.current_cycle(start) != (start, end) or end != dashboard.cycle_end_for_start(start):
         raise RuntimeError(f'Incorrect cycle boundaries: {period}')
     snapshot = json.load(open(f'cycle-snapshots/{start}_{end}.json', encoding='utf-8'))
     if set(current) != {r['id'] for r in snapshot['records']}:
