@@ -61,6 +61,18 @@ class CollectionCycleTests(unittest.TestCase):
         self.assertTrue(partial['partial'])
         self.assertFalse(self.state(0, due='2026-11-24')['paid'])
 
+    def test_archived_before_due_with_previous_debt_stays_in_previous_cycle(self):
+        row = dict(id=1, approved_status='archive', balance=-420000,
+                   cycle_charge_amount=0, due='2026-12-17')
+        left = cycle.left_with_previous_debt
+        self.assertTrue(left(row, '2026-11-24 10:10:37', {1}))
+        self.assertFalse(left(row, '2026-11-24 10:10:37', set()))
+        self.assertFalse(left(row, '2026-12-17 09:00:00', {1}))
+        self.assertFalse(left(row, None, {1}))
+        for change in (dict(approved_status='finished'), dict(approved_status='debt'),
+                       dict(balance=0), dict(cycle_charge_amount=420000)):
+            self.assertFalse(left(dict(row, **change), '2026-11-24', {1}))
+
     def test_plan_member_survives_status_change_and_new_members_are_added(self):
         baseline = [dict(id=1, curator='A', due='2026-11-28', required=420000)]
         live = [dict(id=1, curator='B', due='2026-12-15', required=390000,

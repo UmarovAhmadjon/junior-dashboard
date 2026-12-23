@@ -96,6 +96,26 @@ def merge_plan(live, baseline):
     return sorted(by_id.values(), key=lambda r: (r['curator'], r['due'], r['id']))
 
 
+def previous_member_ids(snapshot_dir, start):
+    """Members of the cycle that closed right before this one, from its archive."""
+    for path in Path(snapshot_dir).glob('*-closing.json'):
+        payload = json.loads(path.read_text(encoding='utf-8'))
+        if date(payload.get('cycle_end')) == start - dt.timedelta(days=1):
+            return {number(r['id']) for r in payload['records']}
+    return set()
+
+
+def left_with_previous_debt(row, archived_at, previous_ids):
+    """Rule (user, 22.12.2026): an unpaid member of the previous cycle who was
+    archived before this cycle's payment day owes nothing here. The debt stays
+    in the previous cycle; finished (Bitirdi) and referral members are kept.
+    """
+    archived = date(archived_at)
+    return (row['id'] in previous_ids and row['approved_status'] == 'archive' and
+            row['balance'] < 0 and not row['cycle_charge_amount'] and
+            archived is not None and archived < date(row['due']))
+
+
 def load_cycle(query, start, end, snapshot_dir):
     from mcp_dashboard_build import chunks, sql_ids, short_name
     from approved_cycle_plan import refresh_statuses
@@ -194,6 +214,11 @@ def load_cycle(query, start, end, snapshot_dir):
                                    number(source_by_id[sid]['balance']), charges.get(sid, []), payments.get(sid, [])))
     plan = dict(cycle_start=str(start), cycle_end=str(end), records=rows)
     rows = refresh_statuses(plan, rows, query, str(today))
+    previous_ids = previous_member_ids(snapshot_dir, start) - set(seeds)
+    moved = {r['id'] for r in rows if left_with_previous_debt(
+        r, source_by_id[r['id']].get('archived_at'), previous_ids)}
+    rows = [r for r in rows if r['id'] not in moved]
+    excluded['previous_cycle_debt'] = len(moved)
     upsells = load_package_sales(query, start, end)
     collections = [dict(date=str(r['paid_date'])[:10], amount=number(r['amount'])) for r in query(
         "SELECT DATE(TRANSACTION_DATE) paid_date,SUM(AMOUNT) amount FROM transaction_list "
