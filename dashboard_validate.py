@@ -69,7 +69,9 @@ with open("index.html", encoding="utf-8") as handle:
 period = json.loads(re.search(r"const periods=(\{.*?\});", document)[1])["all"][:2]
 # Source and destination must publish together, including when the archive
 # refresh fails: never drop transferred sales or restore the legacy duplicate.
+import sales_upsells
 import upsell_cycle_transfers
+confirmed_sales = json.loads(sales_upsells.CONFIRMED.read_text(encoding='utf-8'))
 for transfer in upsell_cycle_transfers.load():
     target_path = f"index-cycle-{transfer['to_start']}.html"
     if period == [transfer['to_start'], transfer['to_end']]:
@@ -79,6 +81,10 @@ for transfer in upsell_cycle_transfers.load():
         matches = [row for row in target_sales
                    if upsell_cycle_transfers.sale_key(row) ==
                    upsell_cycle_transfers.sale_key(expected_sale)]
+        if sales_upsells.confirmed_deal(expected_sale, confirmed_sales):
+            if matches:
+                raise RuntimeError(f"Sales package shown as curator Upsell: {expected_sale['id']}")
+            continue
         if len(matches) != 1 or any(
                 matches[0].get(key) != value for key, value in expected_sale.items()):
             raise RuntimeError(f"Approved Upsell transfer missing/changed: {expected_sale['id']}")

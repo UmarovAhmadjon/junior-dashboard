@@ -1,0 +1,47 @@
+[
+ {
+  "student_id": 27615,
+  "name": "Sodiqjanov Mustafo",
+  "sale_date": "03.12.2026",
+  "lead_id": 71943953,
+  "manager": "Abdulaziz Numonjonov",
+  "date": "2026-12-03",
+  "confirmed_on": "2026-12-23"
+ },
+ {
+  "student_id": 21708,
+  "name": "Shuxratov Diyor",
+  "sale_date": "20.11.2026",
+  "lead_id": 71766411,
+  "manager": "Abdulaziz Numonjonov",
+  "date": "2026-11-06",
+  "confirmed_on": "2026-12-23"
+ },
+ {
+  "student_id": 21653,
+  "name": "Jo'rayev Muhammadamin",
+  "sale_date": "22.11.2026",
+  "lead_id": 71771285,
+  "manager": "Durdona Abdukodirova",
+  "date": "2026-11-04",
+  "confirmed_on": "2026-12-23"
+ },
+ {
+  "student_id": 23039,
+  "name": "Ismailova Mubina",
+  "sale_date": "22.11.2026",
+  "lead_id": 71818271,
+  "manager": "Shoira Eshboyeva",
+  "date": "2026-11-11",
+  "confirmed_on": "2026-12-23"
+ },
+ {
+  "student_id": 23012,
+  "name": "Mansurbekov Jahongir",
+  "sale_date": "24.11.2026",
+  "lead_id": 71817601,
+  "manager": "Abror Mirboqiyev",
+  "date": "2026-11-13",
+  "confirmed_on": "2026-12-23"
+ }
+]

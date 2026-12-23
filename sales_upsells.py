@@ -20,6 +20,9 @@ SOURCES = (
     "https://dcamp-reports.surge.sh/plan-team-2.html",
 )
 CACHE = Path(__file__).parent / "approved-plans" / "sales-upsells.json"
+# Packages the user attributed to sales although the amoCRM deal has no
+# «Допродажа» mark (first month sold by sales, topped up within that month).
+CONFIRMED = Path(__file__).parent / "approved-plans" / "confirmed-sales-upsells.json"
 CATEGORY = re.compile(r"^upsell(3|6|12)$")
 # The sales deal is closed before or shortly after the package is fully paid.
 DAYS_BEFORE = 120
@@ -92,14 +95,25 @@ def matching_deal(upsell, deals):
     return None
 
 
-def exclude(upsells, deals=None):
+def confirmed_deal(upsell, confirmed):
+    """Match one sale, so a later package of the same student still counts."""
+    for deal in confirmed:
+        if (int(upsell.get("id") or 0) == deal["student_id"] and
+                upsell.get("sale_date") == deal["sale_date"]):
+            return deal
+    return None
+
+
+def exclude(upsells, deals=None, confirmed=None):
     """Return (curator upsells, excluded rows with the sales deal attached)."""
     if not upsells:
         return upsells, []
     deals = load() if deals is None else deals
+    if confirmed is None:
+        confirmed = json.loads(CONFIRMED.read_text(encoding="utf-8"))
     kept, excluded = [], []
     for row in upsells:
-        deal = matching_deal(row, deals)
+        deal = matching_deal(row, deals) or confirmed_deal(row, confirmed)
         if deal:
             excluded.append(dict(row, sales_lead_id=deal["lead_id"],
                                  sales_manager=deal["manager"], sales_date=deal["date"]))

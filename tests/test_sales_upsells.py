@@ -8,6 +8,17 @@ PAGE = '''<script id="salesdata" type="application/json">{"2026-11":{"Asilbek Fo
 
 
 class SalesUpsellTests(unittest.TestCase):
+    def test_confirmed_sales_package_is_excluded_but_not_the_next_one(self):
+        confirmed = [dict(student_id=1, sale_date='22.11.2026', lead_id=9,
+                          manager='M', date='2026-11-04')]
+        rows = [dict(id=1, name='Ali Valiyev', sale_date='22.11.2026'),
+                dict(id=1, name='Ali Valiyev', sale_date='22.02.2027'),
+                dict(id=2, name='Vali Aliyev', sale_date='22.11.2026')]
+        kept, excluded = su.exclude(rows, [], confirmed)
+        self.assertEqual([r['sale_date'] for r in excluded], ['22.11.2026'])
+        self.assertEqual(excluded[0]['sales_lead_id'], 9)
+        self.assertEqual(kept, rows[1:])
+
     def test_parses_only_upsell_categories(self):
         deals = su.parse_page(PAGE)
         self.assertEqual({d['lead_id']: d['months'] for d in deals}, {71788419: 3, 71802137: 12})
